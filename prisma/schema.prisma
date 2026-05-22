@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Person {
+  id                   String           @id @default(cuid())
+  surname              String           @default("刘")
+  givenName            String
+  displayName          String
+  generation           Int
+  generationLabel      String
+  sequenceInGeneration Int?
+  courtesyName         String?
+  artName              String?
+  gender               String           @default("male")
+  birthDateText        String?
+  deathDateText        String?
+  ageAtDeath           Int?
+  deathAnniversaryText String?
+  burialPlace          String?
+  residence            String?
+  biography            String?
+  rawEntry             String
+  sourceDoc            String           @default("家谱 - 2020.10.12.doc")
+  confidence           Float            @default(0.75)
+  deletedAt            DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  relationsFrom        Relationship[]   @relation("RelationFrom")
+  relationsTo          Relationship[]   @relation("RelationTo")
+  locations            PersonLocation[]
+
+  @@index([generation])
+  @@index([displayName])
+}
+
+model Relationship {
+  id               String   @id @default(cuid())
+  fromPersonId     String
+  toPersonId       String
+  relationshipType String
+  note             String?
+  sourceText       String?
+  createdAt        DateTime @default(now())
+  fromPerson       Person   @relation("RelationFrom", fields: [fromPersonId], references: [id], onDelete: Cascade)
+  toPerson         Person   @relation("RelationTo", fields: [toPersonId], references: [id], onDelete: Cascade)
+
+  @@index([fromPersonId])
+  @@index([toPersonId])
+  @@index([relationshipType])
+}
+
+model Place {
+  id            String           @id @default(cuid())
+  name          String
+  shortName     String
+  placeType     String           @default("residence")
+  province      String?
+  city          String
+  county        String?
+  addressText   String?
+  displayLevel  String           @default("city")
+  longitude     Float
+  latitude      Float
+  geocodeStatus String           @default("manual_confirmed")
+  note          String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  personLinks   PersonLocation[]
+
+  @@unique([city, placeType])
+  @@index([city])
+}
+
+model PersonLocation {
+  id           String   @id @default(cuid())
+  personId     String
+  placeId      String
+  locationType String
+  startYear    Int?
+  endYear      Int?
+  yearText     String?
+  isCurrent    Boolean  @default(false)
+  sourceText   String?
+  confidence   Float    @default(0.65)
+  note         String?
+  createdAt    DateTime @default(now())
+  person       Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  place        Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@index([personId])
+  @@index([placeId])
+  @@index([startYear, endYear])
+}
+
+model ImportIssue {
+  id           String   @id @default(cuid())
+  lineNumber   Int
+  rawText      String
+  issueType    String
+  suggestedFix String?
+  status       String   @default("open")
+  createdAt    DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorName  String   @default("local-admin")
+  entityType String
+  entityId   String
+  action     String
+  beforeJson String?
+  afterJson  String?
+  createdAt  DateTime @default(now())
+}
