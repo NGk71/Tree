@@ -84,7 +84,7 @@ function renderPersonLink(person, currentId) {
 }
 
 async function main() {
-  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.rmSync(outDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   fs.mkdirSync(path.join(outDir, "assets"), { recursive: true });
 
   const root = await prisma.person.findFirst({ where: { generation: 1, deletedAt: null }, orderBy: { createdAt: "asc" } });
